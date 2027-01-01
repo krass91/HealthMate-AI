@@ -4,8 +4,9 @@
 
 ## ⬇ Сваляне
 
-**[HealthMate-AI-1.0.0.apk](HealthMate-AI-1.0.0.apk)** – подписан release APK (4.27 MB, Android 7.0+)
-(копие в `dist/HealthMate-AI-1.0.0.apk`)
+**[⬇ HealthMate-AI-1.0.0.apk – GitHub Release v1.0.0](https://github.com/krass91/HealthMate-AI/releases/download/v1.0.0/HealthMate-AI-1.0.0.apk)** – подписан release APK (4.27 MB, Android 7.0+)
+
+Файлът е и директно в репото: [`HealthMate-AI-1.0.0.apk`](HealthMate-AI-1.0.0.apk) (копие в `dist/`).
 
 Инсталиране: отворете APK файла на телефона и разрешете „Инсталиране от неизвестни източници“ за файловия мениджър.
 
