@@ -1,7 +1,13 @@
 # HealthMate AI 1.0.0
 
 Личен здравен асистент на български език – native Android приложение (Java + XML).
-APK: `dist/HealthMate-AI-1.0.0.apk` (копие и в `E:\open code project\HealthMate-AI-1.0.0.apk`).
+
+## ⬇ Сваляне
+
+**[HealthMate-AI-1.0.0.apk](HealthMate-AI-1.0.0.apk)** – подписан release APK (4.27 MB, Android 7.0+)
+(копие в `dist/HealthMate-AI-1.0.0.apk`)
+
+Инсталиране: отворете APK файла на телефона и разрешете „Инсталиране от неизвестни източници“ за файловия мениджър.
 
 - Package: `com.healthmate.ai`
 - minSdk 24 (Android 7.0), target/compileSdk 35 (Android 15)
