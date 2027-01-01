@@ -1,0 +1,19 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+captures/
+*.iml
+.idea/
+local.properties
+keystore/
+*.jks
+*.keystore
+
+# Build artifacts (APK се качва като GitHub Release)
+dist/
+*.apk
+
+# OS
+Thumbs.db
+.DS_Store

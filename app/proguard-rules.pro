@@ -1,0 +1,2 @@
+-keep class com.healthmate.ai.** { *; }
+-keepattributes *Annotation*

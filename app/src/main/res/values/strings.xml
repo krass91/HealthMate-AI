@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HealthMate AI</string>
+    <string name="app_tagline">Личен здравен асистент</string>
+    <string name="disclaimer_short">Това приложение не поставя диагнози и не променя предписани лечения.</string>
+    <string name="disclaimer_ai">AI асистентът изпълнява команди в приложението и не дава медицински съвети. При спешност звънете на 112.</string>
+</resources>
