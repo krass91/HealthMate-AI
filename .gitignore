@@ -10,10 +10,3 @@ keystore/
 *.jks
 *.keystore
 
-# Build artifacts (APK се качва като GitHub Release)
-dist/
-*.apk
-
-# OS
-Thumbs.db
-.DS_Store
