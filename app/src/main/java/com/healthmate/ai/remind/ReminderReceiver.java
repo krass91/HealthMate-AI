@@ -37,14 +37,21 @@ public class ReminderReceiver extends BroadcastReceiver {
             }
 
             NotificationHelper.showMedReminder(context, m, idx, scheduled);
+            final boolean voice = Prefs.isElder(context) && Prefs.isVoice(context);
+            // Мелодията звъни, докато потребителят не натисне „Взето“/„Пропуснато“ или не отвори приложението.
+            // В режим за възрастни с глас е по-тиха, докато гласът говори, после се усилва.
+            ReminderSound.start(context, ReminderSound.MED_DURATION_MS, voice ? 0.35f : 1f);
             // Планира следващото сработване за това лекарство.
             ReminderScheduler.scheduleMedicine(context, m);
 
-            if (Prefs.isElder(context) && Prefs.isVoice(context)) {
+            if (voice) {
                 final PendingResult pending = goAsync();
                 String spoken = "Време е за вашето лекарство. " + m.name
                         + (m.dose.isEmpty() ? "" : ", " + m.dose) + ".";
-                TtsSpeaker.speak(context, spoken, pending::finish);
+                TtsSpeaker.speak(context, spoken, () -> {
+                    ReminderSound.setVolume(1f);
+                    pending.finish();
+                });
             }
         } else if ("appt".equals(type)) {
             long apptId = intent.getLongExtra("apptId", -1);
@@ -52,12 +59,17 @@ public class ReminderReceiver extends BroadcastReceiver {
             Appointment a = db.getAppointment(apptId);
             if (a == null || a.datetime <= System.currentTimeMillis() - 60_000L) return;
             NotificationHelper.showApptReminder(context, a, dayBefore);
+            final boolean voice = Prefs.isElder(context) && Prefs.isVoice(context);
+            ReminderSound.start(context, ReminderSound.APPT_DURATION_MS, voice ? 0.35f : 1f);
 
-            if (Prefs.isElder(context) && Prefs.isVoice(context)) {
+            if (voice) {
                 final PendingResult pending = goAsync();
                 String spoken = (dayBefore ? "Утре имате преглед при " : "След един час имате преглед при ")
                         + a.doctor + ", " + ScheduleUtil.formatDateTime(a.datetime) + ".";
-                TtsSpeaker.speak(context, spoken, pending::finish);
+                TtsSpeaker.speak(context, spoken, () -> {
+                    ReminderSound.setVolume(1f);
+                    pending.finish();
+                });
             }
         }
     }

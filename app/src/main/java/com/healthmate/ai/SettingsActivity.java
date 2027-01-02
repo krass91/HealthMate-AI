@@ -292,7 +292,7 @@ public class SettingsActivity extends BaseActivity {
             Db db = Db.get(this);
             JSONObject root = new JSONObject();
             root.put("app", "HealthMate AI");
-            root.put("version", "1.0.2");
+            root.put("version", "1.0.3");
             root.put("exportedAt", new Date().toString());
 
             JSONArray meds = new JSONArray();

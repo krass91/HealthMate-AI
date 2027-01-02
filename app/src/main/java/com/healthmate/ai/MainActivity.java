@@ -331,6 +331,8 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Отвори ли потребителят приложението, мелодията на напомнянето спира.
+        com.healthmate.ai.remind.ReminderSound.stop();
         // Препланира напомнянията при всяко отваряне – така нито едно не се губи
         // след смяна на часа, рестарт или обновяване на приложението.
         ReminderScheduler.rescheduleAll(this);

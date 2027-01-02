@@ -21,6 +21,8 @@ public class MedActionReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
+        // Потребителят реагира – мелодията на напомнянето спира.
+        ReminderSound.stop();
         long medId = intent.getLongExtra("medId", -1);
         String medName = intent.getStringExtra("medName");
         if (medName == null) medName = "";

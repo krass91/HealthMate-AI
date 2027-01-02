@@ -5,6 +5,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.net.Uri;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -18,9 +20,9 @@ import com.healthmate.ai.util.ScheduleUtil;
 /** Изграждане на нотификациите за лекарства и прегледи. */
 public final class NotificationHelper {
 
-    public static final String CH_MEDS = "meds_reminders";
-    public static final String CH_APPTS = "appts_reminders";
-    public static final String CH_CARE = "caregiver";
+    public static final String CH_MEDS = "meds_reminders_v2";
+    public static final String CH_APPTS = "appts_reminders_v2";
+    public static final String CH_CARE = "caregiver_v2";
 
     private static final int COLOR = 0xFF0E7C66;
 
@@ -31,20 +33,39 @@ public final class NotificationHelper {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
 
+        // Премахва старите канали (от версии без мелодия), за да не остават излишни в настройките.
+        nm.deleteNotificationChannel("meds_reminders");
+        nm.deleteNotificationChannel("appts_reminders");
+        nm.deleteNotificationChannel("caregiver");
+
+        // Каналите за лекарства и прегледи са без собствен звук: мелодията се пуска отделно
+        // от ReminderSound на алармения звуков канал, за да се чува и в безшумен режим, и да
+        // се повтаря, докато потребителят не реагира.
         NotificationChannel meds = new NotificationChannel(CH_MEDS, "Напомняния за лекарства", NotificationManager.IMPORTANCE_HIGH);
-        meds.setDescription("Известия кога е време да вземете лекарството си.");
+        meds.setDescription("Известия кога е време да вземете лекарството си. При напомняне приложението пуска мелодия.");
+        meds.setSound(null, null);
         meds.enableVibration(true);
+        meds.setVibrationPattern(new long[]{0, 600, 300, 600, 300, 600});
         meds.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
         nm.createNotificationChannel(meds);
 
         NotificationChannel appts = new NotificationChannel(CH_APPTS, "Напомняния за прегледи", NotificationManager.IMPORTANCE_HIGH);
-        appts.setDescription("Известия за предстоящи медицински прегледи.");
+        appts.setDescription("Известия за предстоящи медицински прегледи. При напомняне приложението пуска мелодия.");
+        appts.setSound(null, null);
         appts.enableVibration(true);
+        appts.setVibrationPattern(new long[]{0, 600, 300, 600, 300, 600});
         appts.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
         nm.createNotificationChannel(appts);
 
+        // Каналът за близък човек ползва същата мелодия като звук на известието.
+        Uri chime = Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.reminder_chime);
+        AudioAttributes alarmAttrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
         NotificationChannel care = new NotificationChannel(CH_CARE, "Уведомяване на близък", NotificationManager.IMPORTANCE_DEFAULT);
         care.setDescription("Напомняне да уведомите близък човек.");
+        care.setSound(chime, alarmAttrs);
         nm.createNotificationChannel(care);
     }
 
