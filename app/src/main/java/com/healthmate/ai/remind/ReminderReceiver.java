@@ -26,6 +26,16 @@ public class ReminderReceiver extends BroadcastReceiver {
             Medicine m = db.getMedicine(medId);
             if (m == null || !m.active) return;
 
+            // Ако приемът вече е отбелязан (взет/пропуснат), не показваме напомняне,
+            // а само планираме следващото.
+            try {
+                if (db.getIntakeFor(medId, scheduled) != null) {
+                    ReminderScheduler.scheduleMedicine(context, m);
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+
             NotificationHelper.showMedReminder(context, m, idx, scheduled);
             // Планира следващото сработване за това лекарство.
             ReminderScheduler.scheduleMedicine(context, m);

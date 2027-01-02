@@ -88,9 +88,15 @@ public final class ReminderScheduler {
         List<int[]> times = ScheduleUtil.parseTimes(m.times);
         boolean[] days = ScheduleUtil.parseDays(m.days);
         long now = System.currentTimeMillis();
+        Db db = Db.get(c);
         for (int i = 0; i < times.size() && i < MAX_TIMES; i++) {
             int[] t = times.get(i);
             long next = ScheduleUtil.nextFor(t[0], t[1], days, now);
+            // Ако приемът вече е отбелязан (напр. взет по-рано с бутона „Взето“),
+            // пропускаме го и планираме напомняне за следващия.
+            for (int guard = 0; guard < 12 && next > 0 && db.getIntakeFor(m.id, next) != null; guard++) {
+                next = ScheduleUtil.nextFor(t[0], t[1], days, next);
+            }
             if (next > 0) {
                 setAlarm(c, REQ_MED_BASE + (int) m.id * 10 + i, next,
                         medIntent(c, m.id, i, next));

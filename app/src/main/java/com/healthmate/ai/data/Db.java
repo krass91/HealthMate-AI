@@ -167,6 +167,39 @@ public final class Db extends SQLiteOpenHelper {
         getWritableDatabase().insert("intakes", null, v);
     }
 
+    private static final long OCCURRENCE_TOLERANCE_MS = 90_000L;
+
+    /** Намира отбелязване (взето/пропуснато) за конкретен планиран прием, ако има такова. */
+    public Intake getIntakeFor(long medId, long scheduled) {
+        if (scheduled <= 0) return null;
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT * FROM intakes WHERE med_id=? AND scheduled BETWEEN ? AND ? " +
+                        "AND status IN ('taken','skipped') ORDER BY id DESC LIMIT 1",
+                new String[]{String.valueOf(medId),
+                        String.valueOf(scheduled - OCCURRENCE_TOLERANCE_MS),
+                        String.valueOf(scheduled + OCCURRENCE_TOLERANCE_MS)})) {
+            if (c.moveToFirst()) {
+                Intake i = new Intake();
+                i.id = c.getLong(c.getColumnIndexOrThrow("id"));
+                i.medId = c.getLong(c.getColumnIndexOrThrow("med_id"));
+                i.medName = Crypto.dec(c.getString(c.getColumnIndexOrThrow("med_name")));
+                i.status = c.getString(c.getColumnIndexOrThrow("status"));
+                i.scheduled = c.getLong(c.getColumnIndexOrThrow("scheduled"));
+                i.ts = c.getLong(c.getColumnIndexOrThrow("ts"));
+                return i;
+            }
+        }
+        return null;
+    }
+
+    /** Изтрива отбелязването за конкретен прием (за бутона „Отмени“). */
+    public int deleteIntakeFor(long medId, long scheduled) {
+        return getWritableDatabase().delete("intakes", "med_id=? AND scheduled BETWEEN ? AND ?",
+                new String[]{String.valueOf(medId),
+                        String.valueOf(scheduled - OCCURRENCE_TOLERANCE_MS),
+                        String.valueOf(scheduled + OCCURRENCE_TOLERANCE_MS)});
+    }
+
     public List<Intake> getIntakes(int limit) {
         List<Intake> out = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery("SELECT * FROM intakes ORDER BY ts DESC LIMIT " + limit, null)) {

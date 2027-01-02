@@ -9,7 +9,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -17,19 +19,27 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.healthmate.ai.data.Appointment;
 import com.healthmate.ai.data.Db;
+import com.healthmate.ai.data.DosePlanner;
 import com.healthmate.ai.data.Medicine;
+import com.healthmate.ai.remind.NotificationHelper;
 import com.healthmate.ai.remind.ReminderScheduler;
+import com.healthmate.ai.remind.SmsSender;
 import com.healthmate.ai.util.ScheduleUtil;
 
 public class MainActivity extends BaseActivity {
 
-    private TextView tvDate, tvDoseName, tvDoseWhen, tvDoseSub, tvApptName, tvApptWhen, tvStats, tvNotifWarning;
+    private TextView tvDate, tvDoseLabel, tvDoseName, tvDoseWhen, tvDoseSub, tvDoseInactive, tvApptName, tvApptWhen, tvStats, tvNotifWarning;
+    private MaterialCardView cardNextDose;
+    private LinearLayout doseActions, doseDoneActions;
+    private MaterialButton btnTaken, btnSkipped, btnUndoDose;
     private SwitchMaterial switchElder;
     private MaterialButton btnMeds, btnAppts, btnAssistant, btnSettings, btnCaregiver, btnLock;
+    private DosePlanner.Entry shownDose;
 
     private final ActivityResultLauncher<String> notifPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> updateNotifWarning());
@@ -40,9 +50,17 @@ public class MainActivity extends BaseActivity {
         setContentView(R.layout.activity_main);
 
         tvDate = findViewById(R.id.tvDate);
+        cardNextDose = findViewById(R.id.cardNextDose);
+        tvDoseLabel = findViewById(R.id.tvDoseLabel);
         tvDoseName = findViewById(R.id.tvDoseName);
         tvDoseWhen = findViewById(R.id.tvDoseWhen);
         tvDoseSub = findViewById(R.id.tvDoseSub);
+        tvDoseInactive = findViewById(R.id.tvDoseInactive);
+        doseActions = findViewById(R.id.doseActions);
+        doseDoneActions = findViewById(R.id.doseDoneActions);
+        btnTaken = findViewById(R.id.btnTaken);
+        btnSkipped = findViewById(R.id.btnSkipped);
+        btnUndoDose = findViewById(R.id.btnUndoDose);
         tvApptName = findViewById(R.id.tvApptName);
         tvApptWhen = findViewById(R.id.tvApptWhen);
         tvStats = findViewById(R.id.tvStats);
@@ -68,6 +86,9 @@ public class MainActivity extends BaseActivity {
             }
         });
         btnCaregiver.setOnClickListener(v -> sendCaregiverMessage());
+        btnTaken.setOnClickListener(v -> markShownDose("taken"));
+        btnSkipped.setOnClickListener(v -> markShownDose("skipped"));
+        btnUndoDose.setOnClickListener(v -> undoShownDose());
 
         switchElder.setChecked(Prefs.isElder(this));
         switchElder.setOnCheckedChangeListener((b, checked) -> {
@@ -79,7 +100,7 @@ public class MainActivity extends BaseActivity {
 
         tvNotifWarning.setOnClickListener(v -> openNotificationSettings());
 
-        elderSize(btnMeds, btnAppts, btnAssistant, btnCaregiver, btnSettings);
+        elderSize(btnMeds, btnAppts, btnAssistant, btnCaregiver, btnSettings, btnTaken, btnSkipped);
 
         if (!Prefs.isOnboarded(this)) showWelcome();
     }
@@ -151,26 +172,8 @@ public class MainActivity extends BaseActivity {
         Db db = Db.get(this);
         long now = System.currentTimeMillis();
 
-        // Следващ прием
-        Medicine best = null;
-        long bestAt = -1;
-        for (Medicine m : db.getMedicines(true)) {
-            long at = ScheduleUtil.nextOccurrence(m.times, m.days, now);
-            if (at > 0 && (bestAt < 0 || at < bestAt)) {
-                bestAt = at;
-                best = m;
-            }
-        }
-        if (best == null) {
-            tvDoseName.setText("Няма планирани приеми");
-            tvDoseWhen.setText("");
-            tvDoseSub.setText("Добавете лекарство, за да получавате напомняния.");
-        } else {
-            tvDoseName.setText(best.name);
-            tvDoseWhen.setText(ScheduleUtil.humanFuture(bestAt) + " · " + ScheduleUtil.formatTime(bestAt));
-            String sub = (best.dose.isEmpty() ? "" : best.dose + " · ") + ScheduleUtil.daysLabel(best.days);
-            tvDoseSub.setText(sub);
-        }
+        // Лента „прием на лекарство“ – активна, докато не се отбележи, после неактивна до следващото напомняне
+        renderDose(DosePlanner.compute(db.getMedicines(true), db::getIntakeFor, now));
 
         // Следващ преглед
         Appointment next = null;
@@ -202,6 +205,113 @@ public class MainActivity extends BaseActivity {
 
         switchElder.setChecked(Prefs.isElder(this));
         updateNotifWarning();
+    }
+
+    // ---------------- Лента „прием на лекарство“ ----------------
+
+    private void renderDose(DosePlanner.Snapshot snap) {
+        shownDose = snap.shown;
+        int cPrimary = ContextCompat.getColor(this, R.color.primary);
+        int cPrimaryDark = ContextCompat.getColor(this, R.color.primary_dark);
+        int cSecondary = ContextCompat.getColor(this, R.color.text_secondary);
+        int cText = ContextCompat.getColor(this, R.color.text_primary);
+        int cCardActive = ContextCompat.getColor(this, R.color.surface);
+        int cCardInactive = ContextCompat.getColor(this, R.color.chip_off);
+
+        if (shownDose == null) {
+            cardNextDose.setCardBackgroundColor(cCardActive);
+            cardNextDose.setAlpha(1f);
+            tvDoseLabel.setText("СЛЕДВАЩ ПРИЕМ НА ЛЕКАРСТВО");
+            tvDoseLabel.setTextColor(cSecondary);
+            tvDoseName.setText("Няма планирани приеми");
+            tvDoseName.setTextColor(cText);
+            tvDoseWhen.setText("");
+            tvDoseSub.setText("Добавете лекарство, за да получавате напомняния.");
+            tvDoseSub.setTextColor(cSecondary);
+            doseActions.setVisibility(View.GONE);
+            doseDoneActions.setVisibility(View.GONE);
+            return;
+        }
+
+        Medicine m = shownDose.medicine;
+
+        if (shownDose.active) {
+            // АКТИВНА лента – има нужда от отбелязване
+            cardNextDose.setCardBackgroundColor(cCardActive);
+            cardNextDose.setAlpha(1f);
+            tvDoseLabel.setText(shownDose.due ? "ВРЕМЕ ЗА ПРИЕМ" : "СЛЕДВАЩ ПРИЕМ НА ЛЕКАРСТВО");
+            tvDoseLabel.setTextColor(shownDose.due ? cPrimaryDark : cSecondary);
+            tvDoseName.setText(m.name);
+            tvDoseName.setTextColor(cText);
+            String when = shownDose.due
+                    ? ScheduleUtil.humanPast(shownDose.occurrence)
+                    : ScheduleUtil.humanFuture(shownDose.occurrence);
+            tvDoseWhen.setText(when + " · " + ScheduleUtil.formatTime(shownDose.occurrence));
+            tvDoseWhen.setTextColor(cPrimary);
+            StringBuilder sub = new StringBuilder();
+            if (!m.dose.isEmpty()) sub.append(m.dose).append(" · ");
+            sub.append(ScheduleUtil.daysLabel(m.days));
+            if (snap.activeCount > 1) sub.append(" · още ").append(snap.activeCount - 1).append(" за отбелязване");
+            tvDoseSub.setText(sub);
+            tvDoseSub.setTextColor(cSecondary);
+            doseActions.setVisibility(View.VISIBLE);
+            doseDoneActions.setVisibility(View.GONE);
+        } else {
+            // НЕАКТИВНА лента – приемът е отбелязан, до следващото напомняне
+            boolean taken = "taken".equals(shownDose.markedStatus);
+            cardNextDose.setCardBackgroundColor(cCardInactive);
+            tvDoseLabel.setText(taken ? "✓ ВЗЕТО" : "ПРОПУСНАТ ПРИЕМ");
+            tvDoseLabel.setTextColor(taken ? cPrimaryDark : cSecondary);
+            tvDoseName.setText(m.name + (m.dose.isEmpty() ? "" : " — " + m.dose));
+            tvDoseName.setTextColor(cSecondary);
+            tvDoseWhen.setText((taken ? "Отбелязано като взето · " : "Отбелязано като пропуснато · ")
+                    + ScheduleUtil.humanPast(shownDose.markedAt));
+            tvDoseWhen.setTextColor(cSecondary);
+            if (shownDose.nextOccurrence > 0) {
+                tvDoseSub.setText("Лентата е неактивна до следващото напомняне: "
+                        + ScheduleUtil.humanFuture(shownDose.nextOccurrence) + " · "
+                        + ScheduleUtil.formatTime(shownDose.nextOccurrence));
+            } else {
+                tvDoseSub.setText("Лентата е неактивна. Няма следващи напомняния.");
+            }
+            tvDoseSub.setTextColor(cSecondary);
+            tvDoseInactive.setText("При следващото напомняне лентата става активна отново.");
+            doseActions.setVisibility(View.GONE);
+            doseDoneActions.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void markShownDose(String status) {
+        if (shownDose == null || !shownDose.active) return;
+        final DosePlanner.Entry e = shownDose;
+        boolean taken = "taken".equals(status);
+        Db.get(this).logIntake(e.medicine.id, e.medicine.name, status, e.occurrence);
+        // Препланира напомнянията: ако приемът е отбелязан предварително, часът му се пропуска.
+        ReminderScheduler.scheduleMedicine(this, e.medicine);
+        Toast.makeText(this, taken ? "Отбелязано: Взето" : "Отбелязано: Пропуснато", Toast.LENGTH_SHORT).show();
+        if (!taken && Prefs.hasCaregiverConsent(this)) {
+            notifyCaregiverSkipped(e.medicine.name, e.occurrence);
+        }
+        refresh();
+    }
+
+    private void undoShownDose() {
+        if (shownDose == null || shownDose.active) return;
+        Db.get(this).deleteIntakeFor(shownDose.medicine.id, shownDose.occurrence);
+        ReminderScheduler.scheduleMedicine(this, shownDose.medicine);
+        Toast.makeText(this, "Отбелязването е отменено.", Toast.LENGTH_SHORT).show();
+        refresh();
+    }
+
+    private void notifyCaregiverSkipped(String medName, long scheduled) {
+        String phone = Prefs.getCaregiverPhone(this);
+        if (phone.isEmpty()) return;
+        String who = Prefs.getCaregiverName(this);
+        String msg = "HealthMate AI: " + medName + " НЕ е прието в " + ScheduleUtil.formatTime(scheduled)
+                + ". Моля, свържете се с " + (who.isEmpty() ? "близкия си" : who) + ".";
+        if (!SmsSender.send(this, phone, msg)) {
+            NotificationHelper.showCaregiverFallback(this, phone, msg);
+        }
     }
 
     private void sendCaregiverMessage() {

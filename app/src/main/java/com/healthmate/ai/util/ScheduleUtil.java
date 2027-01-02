@@ -122,6 +122,34 @@ public final class ScheduleUtil {
         return best;
     }
 
+    /** Последното сработване на конкретен час в избраните дни, което е <= upto. -1 ако няма. */
+    public static long prevFor(int hour, int minute, boolean[] days, long upto) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(upto);
+        for (int offset = 0; offset <= 8; offset++) {
+            Calendar cand = (Calendar) c.clone();
+            cand.add(Calendar.DAY_OF_YEAR, -offset);
+            if (!days[isoDay(cand)]) continue;
+            cand.set(Calendar.HOUR_OF_DAY, hour);
+            cand.set(Calendar.MINUTE, minute);
+            cand.set(Calendar.SECOND, 0);
+            cand.set(Calendar.MILLISECOND, 0);
+            if (cand.getTimeInMillis() <= upto) return cand.getTimeInMillis();
+        }
+        return -1;
+    }
+
+    /** Най-скорошният минал прием измежду няколко часа (<= upto). -1 ако няма. */
+    public static long prevOccurrence(String timesCsv, String daysCsv, long upto) {
+        boolean[] days = parseDays(daysCsv);
+        long best = -1;
+        for (int[] t : parseTimes(timesCsv)) {
+            long p = prevFor(t[0], t[1], days, upto);
+            if (p > 0 && p > best) best = p;
+        }
+        return best;
+    }
+
     public static String timeStr(int hour, int minute) {
         return String.format(Locale.US, "%02d:%02d", hour, minute);
     }

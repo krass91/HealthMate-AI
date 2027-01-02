@@ -341,7 +341,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:gravity="center"
-                android:text="HealthMate AI 1.0.0\nПриложението не е медицинско изделие по Регламент (ЕС) 2017/745 и не поставя диагнози. При спешност звънете на 112." />
+                android:text="HealthMate AI 1.0.1\nПриложението не е медицинско изделие по Регламент (ЕС) 2017/745 и не поставя диагнози. При спешност звънете на 112." />
 
             <TextView
                 android:layout_width="match_parent"
