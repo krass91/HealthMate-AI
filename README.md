@@ -1,14 +1,21 @@
-# HealthMate AI 1.0.1
+# HealthMate AI 1.0.2
 
 Личен здравен асистент на български език – native Android приложение (Java + XML).
 
 ## ⬇ Сваляне
 
-**[⬇ HealthMate-AI-1.0.1.apk – GitHub Release v1.0.1](https://github.com/krass91/HealthMate-AI/releases/download/v1.0.1/HealthMate-AI-1.0.1.apk)** – подписан release APK (4.27 MB, Android 7.0+)
+**[⬇ HealthMate-AI-1.0.2.apk – GitHub Release v1.0.2](https://github.com/krass91/HealthMate-AI/releases/download/v1.0.2/HealthMate-AI-1.0.2.apk)** – подписан release APK (4.27 MB, Android 7.0+)
 
-Файлът е и директно в репото: [`HealthMate-AI-1.0.1.apk`](HealthMate-AI-1.0.1.apk) (копие в `dist/`).
+Файлът е и директно в репото: [`HealthMate-AI-1.0.2.apk`](HealthMate-AI-1.0.2.apk) (копие в `dist/`).
 
-Инсталиране: отворете APK файла на телефона и разрешете „Инсталиране от неизвестни източници“ за файловия мениджър. Може да се инсталира върху 1.0.0 – данните се запазват.
+Инсталиране: отворете APK файла на телефона и разрешете „Инсталиране от неизвестни източници“ за файловия мениджър. Може да се инсталира върху 1.0.0 / 1.0.1 – данните се запазват.
+
+## Какво е ново в 1.0.2
+
+- **Приложението се показва на цял екран** – долната лента на телефона (навигацията) и лентата за състояние са скрити на всички екрани.
+- Лентите се появяват временно само при плъзване от ръба на екрана и пак се скриват; при отваряне на диалог или клавиатура съдържанието се отдръпва, за да не се закрива нищо.
+- Работи на Android 7.0+ (за Android 12+ – през `WindowInsetsControllerCompat`, за по-старите – чрез immersive режим), включително на телефони с изрязан екран (notch).
+- Версия 1.0.2 (versionCode 3).
 
 ## Какво е ново в 1.0.1
 
@@ -22,7 +29,7 @@
 - Package: `com.healthmate.ai`
 - minSdk 24 (Android 7.0), target/compileSdk 35 (Android 15)
 - Размер: 4.27 MB · Подписан release (v2 + v3), keystore: `keystore/healthmate.jks`
-- SHA-256 на APK: `4C190812D3A77CD6F15672F6539B718A0B93ABE6D84D86A3CA2585EB3373B3A2`
+- SHA-256 на APK: `6E88DDAB393680088D674A63A22C680F88F5B134F502D1EFFFBDED11D7D967FB`
 - Разрешения: известия, точни аларми, рестарт, вибрация, wake lock, SMS (по избор). Без интернет.
 
 ## Функции
@@ -99,7 +106,7 @@ cd "E:\open code project\HealthMateAI"
 # резултат: app\build\outputs\apk\release\app-release.apk
 ```
 
-Инсталиране на устройство/емулатор: `adb install -r dist\HealthMate-AI-1.0.0.apk`
+Инсталиране на устройство/емулатор: `adb install -r dist\HealthMate-AI-1.0.2.apk`
 
 ## Проверки, направени върху емулатор
 
